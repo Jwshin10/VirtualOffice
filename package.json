@@ -1,0 +1,17 @@
+{
+  "name": "virtual-office",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A pixel-art desktop office where Claude agents build and improve your GitHub project.",
+  "type": "module",
+  "main": "app/start.mjs",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "setup": "node setup.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.358",
+    "zod": "^4.0.0"
+  }
+}
