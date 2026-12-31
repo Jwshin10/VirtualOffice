@@ -1,10 +1,24 @@
 # VirtualOffice
 
-A pixel-art office on your desktop where Claude agents build and improve your GitHub project. They find ideas, and once you approve one they build it, check it, review it and hand you a finished pull request. You decide on every idea and on every merge.
+**Give Claude one link, and it sets up an office of AI agents for your project.**
+
+<img src="docs/images/demo.webp" alt="Everyone walks into the pixel-art office, an idea is approved, builders work on it, and the finished work is merged" width="560">
+
+Open [Claude Code](https://claude.com/claude-code) in your project's folder, on your own computer, and say:
+
+> Read https://github.com/Jwshin10/VirtualOffice and set up the office for this project.
+
+Claude looks at your project, writes the settings, asks about anything it had to guess, tests them and installs the office. It works for apps, websites, libraries and games made in code. [What you need](#put-it-to-work-on-your-project)
+
+Then a team of Claude agents works in a pixel-art office on your desktop. They find ideas, and once you approve one they build it, check it, review it and hand you a finished pull request. You decide on every idea and on every merge.
 
 ![The office on a working day, with two ideas waiting for an answer](docs/images/office.webp)
 
 The pictures show an office for a made-up recipe app. Yours carries the name of your project.
+
+### Where it came from
+
+I saw an AI office in a TikTok video, gave the video to Claude and asked for one of my own. The first attempts were slow, or the agents got things wrong. It took several rounds of fixing before it worked well. This is the version that did, and Claude can set it up for any project on GitHub that fits the list below.
 
 ## Put it to work on your project
 
@@ -144,3 +158,7 @@ Settings of one project belong in its `.office/` folder. These change the office
 | The sky and the light at each hour | `public/daytime.js`, `SKY` |
 
 `npm ci`, then `npm test` runs the tests. They use no tokens. The fonts are free to use under the [SIL Open Font License](public/fonts/LICENSE.txt).
+
+## License
+
+[MIT](LICENSE). The fonts have their own license, linked above.
