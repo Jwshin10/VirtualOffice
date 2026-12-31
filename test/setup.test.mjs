@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { readBrief, readConfig, UNFINISHED } from '../lib/config.mjs'
 import { detect } from '../lib/detect.mjs'
-import { homeOf } from '../lib/home.mjs'
+import { homeOf, madeElsewhere } from '../lib/home.mjs'
 import { mapOf } from '../lib/map.mjs'
 import { jobPrompt, lensesFor, LENSES } from '../lib/prompts.mjs'
 
@@ -51,6 +51,15 @@ test('two projects never share a folder, whatever language their names are in', 
   assert.notEqual(homeOf({ owner: 'a-b', name: 'c' }), homeOf({ owner: 'a', name: 'b-c' }))
 })
 
+test('an office with improvements of its own is only replaced from the copy they were made in', () => {
+  const [plain, own] = ['plain', 'own'].map((n) => path.join(tmpdir(), n))
+  assert.equal(madeElsewhere({ source: own, custom: true }, plain), true)
+  assert.equal(madeElsewhere({ source: own, custom: true }, own), false)
+  assert.equal(madeElsewhere({ source: own, custom: false }, plain), false, 'the plain office may move')
+  assert.equal(madeElsewhere({ root: 'x' }, plain), false, 'installed before this was written down')
+  assert.equal(madeElsewhere(undefined, plain), false)
+})
+
 test('projects of different kinds are recognised', async (t) => {
   const js = await detect(folder(t, { 'package.json': { workspaces: ['web'], scripts: { lint: 'x', test: 'echo "Error: no test specified" && exit 1' } }, 'pnpm-lock.yaml': '', 'web/package.json': { scripts: { test: 'vitest' } } }))
   assert.deepEqual(js.install.map((i) => [i.in, i.run]), [['.', 'pnpm install --frozen-lockfile']], 'a workspace is installed once')
@@ -87,10 +96,11 @@ test('from a fresh project to an installed office', { timeout: 300_000 }, async 
   const [remote, project, homes] = ['remote', '내 프로젝트', 'homes'].map((n) => path.join(box, n))
   const env = { ...process.env, OFFICE_HOMES: homes, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(box, 'gitconfig') }
   const git = (cwd, ...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: 'pipe' }).trim()
-  const setup = (...args) => {
-    const { status, stdout, stderr } = spawnSync(process.execPath, [path.join(source, 'setup.mjs'), ...args], { cwd: box, env, encoding: 'utf8' })
+  const setupFrom = (copy, ...args) => {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [path.join(copy, 'setup.mjs'), ...args], { cwd: box, env, encoding: 'utf8' })
     return { status, said: stdout + stderr }
   }
+  const setup = (...args) => setupFrom(source, ...args)
   // Git finds "GitHub" in a folder next door, so nothing leaves this computer.
   writeFileSync(env.GIT_CONFIG_GLOBAL, `[url "${remote.replaceAll('\\', '/')}"]\n\tinsteadOf = https://github.com/me/shop\n[user]\n\tname = T\n\temail = t@example.com\n`)
   git(box, 'init', '-q', '--bare', '-b', 'trunk', remote)
@@ -127,4 +137,22 @@ test('from a fresh project to an installed office', { timeout: 300_000 }, async 
   writeFileSync(path.join(project, '.office', 'brief.md'), 'A better shop.')
   assert.equal(setup().status, 0, 'updating needs no folder')
   assert.equal(readFileSync(path.join(homes, 'me--shop', 'app', 'project', 'brief.md'), 'utf8'), 'A better shop.')
+
+  // A copy of the office, improved for this project only.
+  const copy = path.join(box, 'office for shop')
+  cpSync(source, copy, { recursive: true, filter: (f) => !['node_modules', '.git'].includes(path.basename(f)) })
+  writeFileSync(path.join(copy, 'CUSTOM.md'), '# Changed for the shop')
+  writeFileSync(path.join(copy, 'public', 'extra.js'), '')
+  const extra = path.join(homes, 'me--shop', 'app', 'public', 'extra.js')
+  const improved = setupFrom(copy, project, '--no-open')
+  assert.equal(improved.status, 0, improved.said)
+  assert.match(setup().said, /Left alone: 가게 HQ/)
+  const refused = setup(project, '--no-open')
+  assert.equal(refused.status, 1)
+  assert.match(refused.said, /improvements of its own/)
+  assert.ok(existsSync(extra), 'the plain office did not undo the improvement')
+  assert.equal(setupFrom(copy).status, 0, 'its own copy updates it')
+  assert.ok(existsSync(extra))
+  assert.equal(setup(project, '--no-open', '--replace').status, 0)
+  assert.ok(!existsSync(extra))
 })

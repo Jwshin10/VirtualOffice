@@ -5,7 +5,7 @@
 //   node setup.mjs <project>           installs or updates the office for this project, and opens it
 //   node setup.mjs                     updates every office on this computer
 //
-// --no-open leaves the office closed.
+// --no-open leaves the office closed. --replace installs over an office that has improvements of its own, and drops them.
 
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -17,7 +17,7 @@ import { ask } from './app/single.mjs'
 import { FOLDER, readBrief, readConfig, UNFINISHED } from './lib/config.mjs'
 import { detect, draft } from './lib/detect.mjs'
 import { githubRepo } from './lib/github.mjs'
-import { homeOf, installed } from './lib/home.mjs'
+import { CUSTOM, homeOf, installed, madeElsewhere } from './lib/home.mjs'
 import { createWorkspace } from './lib/workspace.mjs'
 
 const from = path.dirname(fileURLToPath(import.meta.url))
@@ -105,9 +105,15 @@ function step(to, text, command) {
 
 async function install({ root, home, config, json, brief, base }) {
   await refuseIfOpen(home, config.name)
+  const offices = await installed()
+  const before = offices.find((o) => path.relative(o.home, home) === '')?.place
+  if (madeElsewhere(before, from) && !process.argv.includes('--replace')) {
+    throw new Error(`${config.name} has improvements of its own, made in ${before.source}\nInstall it from there:\n  node "${path.join(before.source, 'setup.mjs')}" "${root}"\n\nTo drop them and use the plain office, add --replace.`)
+  }
   // Two offices with one name would share one desktop icon.
-  const twin = (await installed()).find((o) => path.relative(o.home, home) !== '' && fileName(o.title).toLowerCase() === fileName(config.name).toLowerCase())
+  const twin = offices.find((o) => path.relative(o.home, home) !== '' && fileName(o.title).toLowerCase() === fileName(config.name).toLowerCase())
   if (twin) throw new Error(`Another office on this computer is already called ${config.name}. Give this one another "name" in ${FOLDER}/config.json.`)
+  const custom = existsSync(path.join(from, CUSTOM))
   const to = path.join(home, 'app')
   await mkdir(path.join(to, 'project'), { recursive: true })
   for (const part of ['app', 'lib', 'public']) {
@@ -117,7 +123,7 @@ async function install({ root, home, config, json, brief, base }) {
   for (const file of ['package.json', 'package-lock.json']) await cp(path.join(from, file), path.join(to, file))
   await writeFile(path.join(to, 'project', 'config.json'), json)
   await writeFile(path.join(to, 'project', 'brief.md'), brief)
-  await writeFile(path.join(to, 'place.json'), JSON.stringify({ root, home, base }))
+  await writeFile(path.join(to, 'place.json'), JSON.stringify({ root, home, base, source: from, custom }))
 
   const [wanted, present] = await Promise.all(['package-lock.json', 'node_modules/.installed'].map((f) => readFile(path.join(to, f), 'utf8').catch(() => '')))
   if (wanted !== present) {
@@ -158,7 +164,11 @@ function makeIcon({ home, to, start, title }) {
 }
 
 async function updateAll() {
-  const ours = (await installed()).filter((o) => o.ours)
+  const all = (await installed()).filter((o) => o.ours)
+  // A copy changed for one project only updates what was installed from it.
+  const own = existsSync(path.join(from, CUSTOM))
+  const ours = all.filter((o) => (own ? o.place.source && path.relative(o.place.source, from) === '' : !madeElsewhere(o.place, from)))
+  for (const { title, place } of all.filter((o) => !ours.includes(o))) console.log(`\nLeft alone: ${title}. It is updated from ${place.source ?? 'the plain office'}`)
   let failed = false
   for (const { home, place, title } of ours) {
     console.log(`\n${title}`)
@@ -176,7 +186,7 @@ async function updateAll() {
     }
   }
   if (failed) process.exitCode = 1
-  return ours.length
+  return all.length
 }
 
 const words = process.argv.slice(2).filter((a) => !a.startsWith('--'))

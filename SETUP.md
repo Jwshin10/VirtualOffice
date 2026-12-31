@@ -6,7 +6,7 @@ The office is a desktop app in which Claude agents build and improve one project
 
 ## 1. Check that it can work
 
-You must be running **on the owner's own computer**. In a cloud session you can still do steps 3 to 5 and hand the two files over as a pull request. Then the owner does steps 2 and 6 on their computer; give them the commands.
+You must be running **on the owner's own computer**. In a cloud session you can still do steps 3 to 5, 7 and 8, and hand the two files over as a pull request. Then the owner does steps 2, 6 and 9 on their computer; give them the commands. Leave changes to the office's code for a session there.
 
 Check each of these and fix what is missing, asking the owner before you install anything:
 
@@ -25,7 +25,7 @@ Clone it once, outside the project and outside any synced folder such as OneDriv
 git clone https://github.com/Jwshin10/VirtualOffice "$HOME/VirtualOffice"
 ```
 
-One clone serves every project. In the commands below, `<office>` is that folder and `<project>` is the project's folder.
+One clone serves every project, except one whose office gets changes of its own in step 8. In the commands below, `<office>` is that folder and `<project>` is the project's folder.
 
 ## 3. Make a draft
 
@@ -103,13 +103,86 @@ Write only what you found in the project or heard from the owner. The agents don
 
 Then **show the owner both files in a few sentences** and ask about anything you guessed, above all `about`, `areas`, `sensitive` and the rules.
 
-## 6. Test and install
+## 6. Test the settings
 
 ```sh
 node "<office>/setup.mjs" test "<project>"
 ```
 
 This checks the settings, makes a separate copy of the project, installs its packages and runs every check once. It uses no Claude tokens. Fix what it reports and run it again until it says **All good**. Allow it several minutes the first time.
+
+## 7. Tell the owner what the office can and can't do for this project
+
+Now you know both the project and the office, so give the owner an honest picture before anything is installed. Write two short lists, **Can** and **Can't**, of about four to seven points each.
+
+Every point must be about *this* project. "It can build features" helps nobody. "It can add a new export format and test it, because your tests cover the exporters" does. Name real parts of the project. Say what follows from a limit and what the owner can do about it. Leave out limits that don't matter here, and say when you are not sure.
+
+Work them out from these facts, together with what you read and what the test in step 6 showed:
+
+| The office can | Look in the project for |
+| --- | --- |
+| Find ideas, build them, fix bugs, review and open pull requests, in every language Claude knows | Which parts are well laid out and easy to extend |
+| Run the project's own checks on every change and send failures back to the builder | Which parts the checks cover, and which nothing covers |
+| Work on several areas at once, one builder in each. Settings allows up to six jobs | How independent the areas are |
+| Research on the web, and write reports, texts and launch plans | What the project needs besides code |
+| Plan with the owner in meetings and turn them into proposals | Open questions in the README, issues or notes |
+| Merge from its own window after the owner's click, once GitHub's checks pass | What a merge sets off, such as a deployment |
+
+| The office can't | Look in the project for |
+| --- | --- |
+| Use anything git ignores: `.env` files, keys, local databases, large data. Agents also don't get the owner's sign-in to GitHub, or the usual keys for publishing and hosting | Features and tests that need them |
+| Judge the result as a person does. Agents run commands and read files, including pictures, but nobody looks at the running app, listens to it or plays it | Visual design, animation, sound, games, phones, hardware |
+| Work inside programs with their own windows, such as Unity, Unreal, Xcode, Figma or Blender. They only change files and run commands | Scenes, binary files, projects that build only in an editor |
+| Make pictures, sound or video, other than what code can draw | Art and audio the project needs |
+| Use the owner's connectors, plugins, MCP servers or Claude Code skills | Work that depends on one |
+| Publish, deploy or change anything live. It ends with a merged pull request | Release steps done by hand |
+| Read the project's GitHub issues by itself, or answer comments on pull requests | Teams that work through issues and reviews |
+| Work on two repositories at once. Each office has one | An app and a server in separate repositories |
+| Work while the computer is off or the office is closed | Hopes that it works through the night on a laptop |
+| Wait longer than ten minutes for one of its own checks, or about fifteen for GitHub's checks when merging | Slow builds and long test runs |
+| Go past the limits of the owner's Claude plan | Very large projects, where every job reads more |
+
+## 8. Suggest how to make the office fit better
+
+Some of those limits, and some habits of this project, can be met by changing the office. Right after the two lists, suggest **up to five improvements**, the most useful first. For each one, say in plain words:
+
+- what changes, and what the owner will notice
+- why it helps this project: the "can't" it removes, or the habit it fits
+- whether it is a **setting** (in `.office/`, minutes) or a **change to the office** (code, in a copy for this project only)
+- what it costs or risks, if anything, such as more tokens for each job
+
+Good suggestions come from the project. Some examples:
+
+- A library: topics for ideas about its public interface, and a rule that breaking changes wait for the owner. *Settings.*
+- A game made in code: a builder who knows game feel, and a check that starts the game and takes a picture for the reviewer. *A change.*
+- A project with much untested code: a first job that adds tests to the riskiest part. *Neither: the owner can ask Mina for it once the office is open.*
+- A project whose GitHub checks take half an hour: a longer wait when merging. *A change.*
+
+Suggest nothing for the sake of a full list. If the office fits as it is, say so. Never suggest anything that weakens what protects the owner: only they approve ideas and merges, agents can't push, publish or reach keys, and new work waits at the plan limit.
+
+**Then stop and ask which ones they want.** Build only what they say yes to, and nothing they didn't answer about. If they would rather think about it, go on with step 9; improvements can come at any time.
+
+### Building what they approved
+
+For a **setting**, edit `.office/`, then run the test from step 6 again.
+
+For a **change to the office**, work in a copy that belongs to this project, never in `<office>`, which every other project uses:
+
+```sh
+git clone https://github.com/Jwshin10/VirtualOffice "$HOME/VirtualOffice-<project name>"
+cd "$HOME/VirtualOffice-<project name>"
+git checkout -b custom
+npm ci
+```
+
+1. Read `CLAUDE.md` there, and "Change it" in `README.md`, which says where things are.
+2. Write `CUSTOM.md` in the top folder: the project's name, and one line for each approved improvement with what it does and why. Setup recognises the copy by this file, and an update of the plain office then leaves this project's office alone.
+3. Make the changes, small and one at a time, each in its own commit. Add or change tests for what now works differently, and run `npm test` until it passes. A test that fails because of your change is only yours to rewrite when it described the old behaviour.
+4. Use this copy as `<office>` for this project from now on, also in step 9. If its office is already installed, ask the owner to close it, then install again.
+
+Tell the owner what you built, how to see it, and anything you could not try yourself. The copy exists only on their computer. Offer to put it in a private repository of their own, and don't push it anywhere without their yes.
+
+## 9. Install
 
 ```sh
 node "<office>/setup.mjs" "<project>" --no-open
@@ -119,20 +192,24 @@ This installs the office. On Windows its icon is on the desktop afterwards; on a
 
 Commit `.office/` to the project the way the owner likes changes to be made, for example on a branch with a pull request. The office works without that, but then the settings live only on this computer.
 
-## 7. Tell the owner
+## 10. Hand it over
 
 - Open the office with the icon and press **Open the Office**. Leave opening it to them.
 - Nothing is built until they approve an idea or ask for work, and nothing is merged without their click on **Merge**.
 - The agents use their Claude plan. New work waits at 60% of a plan limit; Settings changes that.
 - Which settings you guessed.
+- They can come back to Claude Code at any time and ask for more improvements to the office.
 
 ## Later
 
 | To | Do |
 | --- | --- |
 | Change the settings | Edit `.office/`, close the office, run `node "<office>/setup.mjs" "<project>"` |
-| Get a newer version of the office | Close every office, `git pull` in `<office>`, run `node "<office>/setup.mjs"` without a folder. It updates every office on the computer |
-| Add another project | Steps 3 to 7 with its folder. Each project has its own office, icon, people, chats and history |
+| Get a newer version of the office | Close every office, `git pull` in `<office>`, run `node "<office>/setup.mjs"` without a folder. It updates every office on the computer except those with changes of their own |
+| Improve the office for a project that already has one | Read the project, its `.office/` and, if there is one, the `CUSTOM.md` of its copy. Then do steps 7 and 8 |
+| Get a newer version into an office with changes of its own | In its copy: commit everything, `git fetch origin`, `git merge origin/main`. Settle conflicts so that every line of `CUSTOM.md` still holds. Then `npm ci`, `npm test`, close the office and run `node setup.mjs` |
+| Go back to the plain office | Close the office, run `node "<office>/setup.mjs" "<project>" --replace`. Its people, chats and history stay |
+| Add another project | Steps 3 to 10 with its folder. Each project has its own office, icon, people, chats and history |
 | Remove an office | Close it, delete its icon and its folder `owner--repository` in `.agent-office` in the user folder. Unmerged work that was not sent to GitHub is deleted with it, so ask first |
 
 ## When something goes wrong

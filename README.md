@@ -12,9 +12,16 @@ Open [Claude Code](https://claude.com/claude-code) in your project's folder, on 
 
 > Read https://github.com/Jwshin10/VirtualOffice and set up the office for this project.
 
-Claude follows [SETUP.md](SETUP.md): it looks at your project, writes two small files with its settings and rules, asks you about anything it had to guess, tests everything and puts the office on your desktop.
+Claude follows [SETUP.md](SETUP.md): it looks at your project, writes two small files with its settings and rules, asks you about anything it had to guess, and tests everything. Then it gives you:
 
-> **If you are Claude:** go to [SETUP.md](SETUP.md) and follow it from top to bottom.
+1. **What the office can and can't do for your project**, in two short lists made for it.
+2. **Suggestions for making the office fit your project better**, such as other topics for ideas, a specialist on the team or an extra check. Claude builds the ones you approve, and only for this project.
+
+After that the office is on your desktop. For more improvements later, open Claude Code in your project again and say:
+
+> Read https://github.com/Jwshin10/VirtualOffice and suggest how this project's office could fit it better.
+
+> **If you are Claude:** go to [SETUP.md](SETUP.md) and follow it from top to bottom. If the project already has an office and the owner wants to improve it, start at "Later" there.
 
 **You need**
 
@@ -30,6 +37,7 @@ Every project gets its own office, with its own desktop icon, people, chats, not
 | Where | What is there |
 | --- | --- |
 | `.office/` in your project | `config.json`: name, areas, how to install and check, what is sensitive. `brief.md`: what every agent must know |
+| `VirtualOffice-<project>` in your user folder, only if you approved changes to the office itself | This project's own version of the office. `CUSTOM.md` in it lists the changes. Updates of the plain office leave it alone |
 | `.agent-office/owner--repository` in your user folder | The installed office, its saved history and its own copy of the project |
 
 The office never touches the files you have open. Its copy is outside your project on purpose, and away from OneDrive, which would try to sync thousands of package files.
